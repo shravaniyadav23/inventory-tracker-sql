@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Inventory Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
+
+    <!-- Login & Registration Screen -->
+    <div id="login-section" class="flex flex-col items-center justify-center min-h-screen p-4">
+        <div class="bg-white p-8 rounded-xl shadow-md max-w-md w-full">
+            <div class="text-center mb-6">
+                <div class="text-blue-600 text-5xl mb-3">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <h1 class="text-2xl font-bold">SQL Inventory Tracker</h1>
+                <p id="auth-subtitle" class="text-gray-500 text-sm mt-1">Sign in to manage your inventory securely</p>
+            </div>
+
+            <!-- Email & Password Form -->
+            <form id="email-auth-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Email Address</label>
+                    <input type="email" id="auth-email" placeholder="you@example.com" required class="w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Password</label>
+                    <input type="password" id="auth-password" placeholder="Minimum 6 characters" minlength="6" required class="w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit" id="email-submit-btn" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 px-4 rounded-lg transition duration-200 shadow-sm">
+                    Login
+                </button>
+            </form>
+
+            <!-- Toggle Login / Create Account -->
+            <div class="text-center mt-4 text-sm">
+                <span id="toggle-text" class="text-gray-600">Don't have an account?</span>
+                <button type="button" id="toggle-auth-mode" class="text-blue-600 font-semibold hover:underline ml-1">
+                    Create New Account
+                </button>
+            </div>
+
+            <!-- Divider -->
+            <div class="relative flex py-5 items-center">
+                <div class="flex-grow border-t border-gray-200"></div>
+                <span class="flex-shrink mx-3 text-gray-400 text-xs uppercase">OR</span>
+                <div class="flex-grow border-t border-gray-200"></div>
+            </div>
+
+            <!-- Google Sign-In Button -->
+            <button id="google-login-btn" type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg flex items-center justify-center gap-3 transition duration-200 shadow">
+                <i class="fa-brands fa-google text-lg"></i>
+                <span>Continue with Google</span>
+            </button>
+
+            <p id="auth-error" class="text-red-500 text-xs mt-4 text-center hidden bg-red-50 p-2 rounded"></p>
+        </div>
+    </div>
+
+    <!-- Main App Screen (Hidden until logged in) -->
+    <div id="app-section" class="hidden max-w-6xl mx-auto p-4 sm:p-6">
+        <!-- Header -->
+        <header class="bg-white p-4 rounded-xl shadow-sm flex flex-wrap justify-between items-center gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-boxes-stacked text-blue-600 text-2xl"></i>
+                <h1 class="text-xl font-bold">SQL Inventory Tracker</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="user-email" class="text-sm text-gray-600 hidden sm:inline font-medium"></span>
+                <button id="export-csv-btn" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                    <i class="fa-solid fa-file-csv mr-1"></i> Export CSV
+                </button>
+                <button id="logout-btn" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Summary Analytics Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
+                <p class="text-xs text-gray-500 uppercase font-semibold">Total Products</p>
+                <p id="stat-products" class="text-2xl font-bold mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-indigo-500">
+                <p class="text-xs text-gray-500 uppercase font-semibold">Total Stock Units</p>
+                <p id="stat-units" class="text-2xl font-bold mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-emerald-500">
+                <p class="text-xs text-gray-500 uppercase font-semibold">Inventory Value</p>
+                <p id="stat-value" class="text-2xl font-bold mt-1">₹0.00</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-500">
+                <p class="text-xs text-gray-500 uppercase font-semibold">Low Stock (&lt; 5)</p>
+                <p id="stat-low-stock" class="text-2xl font-bold mt-1 text-red-600">0</p>
+            </div>
+        </div>
+
+        <!-- Add Item Form -->
+        <div class="bg-white p-5 rounded-xl shadow-sm mb-6">
+            <h2 class="text-base font-semibold mb-4 border-b pb-2 text-gray-700">Add New Item (INSERT INTO inventory)</h2>
+            <form id="add-item-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <input type="text" id="item-name" placeholder="Item Name (e.g. Laptop)" required class="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="item-category" placeholder="Category (e.g. Electronics)" required class="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="number" id="item-qty" placeholder="Quantity" min="0" required class="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="flex gap-2">
+                    <input type="number" id="item-price" placeholder="Price (₹)" min="0" step="0.01" required class="border rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap">
+                        <i class="fa-solid fa-plus mr-1"></i> Add
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SQL Query Filter Bar -->
+        <div class="bg-gray-900 text-green-400 p-4 rounded-xl shadow-sm mb-6 font-mono text-sm">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-gray-400 text-xs uppercase tracking-wider">SQL Query Console (LIVE)</span>
+                <button id="reset-query-btn" class="text-xs text-blue-400 hover:underline">Reset Query</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="sql-input" value="SELECT * FROM inventory" placeholder="e.g. SELECT * FROM inventory WHERE qty < 10" class="bg-gray-800 text-green-300 border border-gray-700 rounded px-3 py-2 w-full focus:outline-none focus:border-green-500">
+                <button id="run-sql-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-sans font-semibold transition whitespace-nowrap">
+                    <i class="fa-solid fa-play mr-1"></i> Run SQL
+                </button>
+            </div>
+            <p class="text-gray-400 text-xs mt-2">Examples: <code class="text-gray-300">WHERE category = 'Electronics'</code> | <code class="text-gray-300">WHERE qty > 5</code> | <code class="text-gray-300">WHERE name LIKE 'Lap'</code></p>
+            <p id="sql-error" class="text-red-400 text-xs mt-1 hidden"></p>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b text-gray-600 text-xs uppercase">
+                            <th class="p-4">Name</th>
+                            <th class="p-4">Category</th>
+                            <th class="p-4">Qty</th>
+                            <th class="p-4">Unit Price (₹)</th>
+                            <th class="p-4">Total (₹)</th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody" class="divide-y text-sm">
+                        <tr><td colspan="6" class="p-6 text-center text-gray-400">Loading inventory data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-lg max-w-md w-full p-6">
+            <h3 class="text-lg font-bold mb-4">Edit Inventory Item</h3>
+            <form id="edit-item-form" class="space-y-4">
+                <input type="hidden" id="edit-item-id">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Item Name</label>
+                    <input type="text" id="edit-name" required class="w-full border rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Category</label>
+                    <input type="text" id="edit-category" required class="w-full border rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Quantity</label>
+                        <input type="number" id="edit-qty" min="0" required class="w-full border rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Price (₹)</label>
+                        <input type="number" id="edit-price" min="0" step="0.01" required class="w-full border rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="close-modal-btn" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-medium">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase Modular SDK v10.8.0 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, 
+            GoogleAuthProvider, 
+            signInWithPopup, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            onSnapshot, 
+            deleteDoc, 
+            doc, 
+            updateDoc, 
+            query, 
+            orderBy 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Your Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAkOEw5lxEXRzZmJNpKfuxf2zpLPVfRJ_8",
+            authDomain: "inventory-tracker-sql.firebaseapp.com",
+            projectId: "inventory-tracker-sql",
+            storageBucket: "inventory-tracker-sql.firebasestorage.app",
+            messagingSenderId: "440188465878",
+            appId: "1:440188465878:web:880d86dbdadd9836708f77",
+            measurementId: "G-P7FEFTBCMQ"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        // Auth DOM Elements
+        const loginSection = document.getElementById('login-section');
+        const appSection = document.getElementById('app-section');
+        const googleLoginBtn = document.getElementById('google-login-btn');
+        const emailAuthForm = document.getElementById('email-auth-form');
+        const authEmailInput = document.getElementById('auth-email');
+        const authPasswordInput = document.getElementById('auth-password');
+        const emailSubmitBtn = document.getElementById('email-submit-btn');
+        const toggleAuthModeBtn = document.getElementById('toggle-auth-mode');
+        const toggleText = document.getElementById('toggle-text');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const authError = document.getElementById('auth-error');
+        const logoutBtn = document.getElementById('logout-btn');
+        const userEmail = document.getElementById('user-email');
+
+        // Inventory DOM Elements
+        const addItemForm = document.getElementById('add-item-form');
+        const tbody = document.getElementById('inventory-tbody');
+        const sqlInput = document.getElementById('sql-input');
+        const runSqlBtn = document.getElementById('run-sql-btn');
+        const resetQueryBtn = document.getElementById('reset-query-btn');
+        const sqlError = document.getElementById('sql-error');
+        const exportCsvBtn = document.getElementById('export-csv-btn');
+
+        // Edit Modal Elements
+        const editModal = document.getElementById('edit-modal');
+        const editItemForm = document.getElementById('edit-item-form');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+
+        let isSignUpMode = false;
+        let allItems = [];
+        let unsubscribeSnapshot = null;
+
+        // Toggle between Login and Create New Account
+        toggleAuthModeBtn.addEventListener('click', () => {
+            isSignUpMode = !isSignUpMode;
+            authError.classList.add('hidden');
+            if (isSignUpMode) {
+                emailSubmitBtn.textContent = "Create Account";
+                authSubtitle.textContent = "Create a new account to start tracking";
+                toggleText.textContent = "Already have an account?";
+                toggleAuthModeBtn.textContent = "Login";
+            } else {
+                emailSubmitBtn.textContent = "Login";
+                authSubtitle.textContent = "Sign in to manage your inventory securely";
+                toggleText.textContent = "Don't have an account?";
+                toggleAuthModeBtn.textContent = "Create New Account";
+            }
+        });
+
+        // Handle Email/Password Login & Sign Up
+        emailAuthForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            authError.classList.add('hidden');
+            const email = authEmailInput.value.trim();
+            const password = authPasswordInput.value;
+
+            try {
+                if (isSignUpMode) {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                emailAuthForm.reset();
+            } catch (error) {
+                console.error("Auth Error:", error);
+                authError.textContent = formatAuthError(error.code, error.message);
+                authError.classList.remove('hidden');
+            }
+        });
+
+        // Google Sign-In
+        googleLoginBtn.addEventListener('click', async () => {
+            authError.classList.add('hidden');
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Google Login Error:", error);
+                authError.textContent = formatAuthError(error.code, error.message);
+                authError.classList.remove('hidden');
+            }
+        });
+
+        function formatAuthError(code, fallback) {
+            if (code === 'auth/email-already-in-use') return "This email is already registered. Please log in.";
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return "Invalid email or password.";
+            if (code === 'auth/weak-password') return "Password should be at least 6 characters.";
+            if (code === 'auth/operation-not-allowed') return "Email/Password sign-in is not enabled in Firebase Console.";
+            return fallback;
+        }
+
+        // Logout
+        logoutBtn.addEventListener('click', () => signOut(auth));
+
+        // Auth State Listener
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginSection.classList.add('hidden');
+                appSection.classList.remove('hidden');
+                userEmail.textContent = user.email;
+                loadInventory(user.uid);
+            } else {
+                loginSection.classList.remove('hidden');
+                appSection.classList.add('hidden');
+                if (unsubscribeSnapshot) unsubscribeSnapshot();
+                allItems = [];
+            }
+        });
+
+        // Load Data from Firestore
+        function loadInventory(uid) {
+            const invRef = collection(db, "users", uid, "inventory");
+            const q = query(invRef, orderBy("name"));
+
+            unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
+                allItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateStats(allItems);
+                applySqlFilter();
+            }, (error) => {
+                console.error("Firestore Error:", error);
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-red-500">Error loading data: ${error.message}</td></tr>`;
+            });
+        }
+
+        // Update Dashboard Summary Cards
+        function updateStats(items) {
+            const totalProducts = items.length;
+            const totalUnits = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+            const totalValue = items.reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.price || 0)), 0);
+            const lowStockCount = items.filter(item => Number(item.qty || 0) < 5).length;
+
+            document.getElementById('stat-products').textContent = totalProducts;
+            document.getElementById('stat-units').textContent = totalUnits;
+            document.getElementById('stat-value').textContent = `₹${totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('stat-low-stock').textContent = lowStockCount;
+        }
+
+        // Add New Item
+        addItemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const name = document.getElementById('item-name').value.trim();
+            const category = document.getElementById('item-category').value.trim();
+            const qty = Number(document.getElementById('item-qty').value);
+            const price = Number(document.getElementById('item-price').value);
+
+            try {
+                await addDoc(collection(db, "users", user.uid, "inventory"), {
+                    name, category, qty, price, createdAt: new Date()
+                });
+                addItemForm.reset();
+            } catch (error) {
+                alert("Error adding item: " + error.message);
+            }
+        });
+
+        // Delete & Update Item Functions
+        window.deleteItem = async (id) => {
+            const user = auth.currentUser;
+            if (!user || !confirm("Are you sure you want to delete this item?")) return;
+            await deleteDoc(doc(db, "users", user.uid, "inventory", id));
+        };
+
+        window.updateQty = async (id, currentQty, change) => {
+            const user = auth.currentUser;
+            const newQty = currentQty + change;
+            if (!user || newQty < 0) return;
+            await updateDoc(doc(db, "users", user.uid, "inventory", id), { qty: newQty });
+        };
+
+        // Open Edit Modal
+        window.openEditModal = (id) => {
+            const item = allItems.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('edit-item-id').value = item.id;
+            document.getElementById('edit-name').value = item.name;
+            document.getElementById('edit-category').value = item.category;
+            document.getElementById('edit-qty').value = item.qty;
+            document.getElementById('edit-price').value = item.price;
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+        };
+
+        closeModalBtn.addEventListener('click', () => {
+            editModal.classList.add('hidden');
+            editModal.classList.remove('flex');
+        });
+
+        editItemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const id = document.getElementById('edit-item-id').value;
+            const name = document.getElementById('edit-name').value.trim();
+            const category = document.getElementById('edit-category').value.trim();
+            const qty = Number(document.getElementById('edit-qty').value);
+            const price = Number(document.getElementById('edit-price').value);
+
+            try {
+                await updateDoc(doc(db, "users", user.uid, "inventory", id), {
+                    name, category, qty, price
+                });
+                editModal.classList.add('hidden');
+                editModal.classList.remove('flex');
+            } catch (error) {
+                alert("Error updating item: " + error.message);
+            }
+        });
+
+        // Export Inventory to CSV
+        exportCsvBtn.addEventListener('click', () => {
+            if (allItems.length === 0) {
+                alert("No inventory data available to export.");
+                return;
+            }
+            const headers = ["Name", "Category", "Quantity", "Unit Price", "Total Value"];
+            const rows = allItems.map(item => [
+                `"${item.name.replace(/"/g, '""')}"`,
+                `"${item.category.replace(/"/g, '""')}"`,
+                item.qty,
+                item.price,
+                (item.qty * item.price).toFixed(2)
+            ]);
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `inventory_export_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // SQL-like Query Parser & Filter
+        function applySqlFilter() {
+            sqlError.classList.add('hidden');
+            const rawQuery = sqlInput.value.trim();
+            let filtered = [...allItems];
+
+            try {
+                const whereMatch = rawQuery.match(/WHERE\s+(.+)/i);
+                if (whereMatch) {
+                    const condition = whereMatch[1].trim();
+                    const condMatch = condition.match(/^(name|category|qty|price)\s*(=|!=|>|<|>=|<=|LIKE)\s*(.+)$/i);
+                    
+                    if (!condMatch) {
+                        throw new Error("Invalid WHERE syntax! Example: WHERE qty > 5 or WHERE category = 'Electronics'");
+                    }
+
+                    const field = condMatch[1].toLowerCase();
+                    const operator = condMatch[2].toUpperCase();
+                    let val = condMatch[3].trim().replace(/^['"]|['"]$/g, '');
+
+                    filtered = filtered.filter(item => {
+                        const itemVal = item[field];
+                        if (field === 'qty' || field === 'price') {
+                            const numVal = Number(val);
+                            if (isNaN(numVal)) throw new Error(`Please provide a valid number for ${field}.`);
+                            if (operator === '=') return itemVal === numVal;
+                            if (operator === '!=') return itemVal !== numVal;
+                            if (operator === '>') return itemVal > numVal;
+                            if (operator === '<') return itemVal < numVal;
+                            if (operator === '>=') return itemVal >= numVal;
+                            if (operator === '<=') return itemVal <= numVal;
+                        } else {
+                            const strItem = String(itemVal).toLowerCase();
+                            const strVal = val.toLowerCase().replace(/%/g, '');
+                            if (operator === '=') return strItem === strVal;
+                            if (operator === '!=') return strItem !== strVal;
+                            if (operator === 'LIKE') return strItem.includes(strVal);
+                        }
+                        return true;
+                    });
+                } else if (!/^SELECT\s+\*\s+FROM\s+inventory$/i.test(rawQuery)) {
+                    throw new Error("Only 'SELECT * FROM inventory' or 'WHERE' clauses are supported.");
+                }
+                renderTable(filtered);
+            } catch (err) {
+                sqlError.textContent = err.message;
+                sqlError.classList.remove('hidden');
+            }
+        }
+
+        runSqlBtn.addEventListener('click', applySqlFilter);
+        sqlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') applySqlFilter();
+        });
+        resetQueryBtn.addEventListener('click', () => {
+            sqlInput.value = "SELECT * FROM inventory";
+            applySqlFilter();
+        });
+
+        // Render Table
+        function renderTable(items) {
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">No matching records found.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = items.map(item => `
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="p-4 font-medium text-gray-900">${escapeHtml(item.name)}</td>
+                    <td class="p-4"><span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full text-xs font-medium">${escapeHtml(item.category)}</span></td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-2">
+                            <button onclick="updateQty('${item.id}', ${item.qty}, -1)" class="w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold">-</button>
+                            <span class="w-8 text-center font-semibold ${item.qty < 5 ? 'text-red-600' : ''}">${item.qty}</span>
+                            <button onclick="updateQty('${item.id}', ${item.qty}, 1)" class="w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold">+</button>
+                        </div>
+                    </td>
+                    <td class="p-4 font-mono">₹${Number(item.price).toFixed(2)}</td>
+                    <td class="p-4 font-mono font-semibold text-gray-700">₹${(Number(item.qty) * Number(item.price)).toFixed(2)}</td>
+                    <td class="p-4 text-right space-x-2">
+                        <button onclick="openEditModal('${item.id}')" class="text-blue-500 hover:text-blue-700 p-1" title="Edit">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteItem('${item.id}')" class="text-red-500 hover:text-red-700 p-1" title="Delete">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
